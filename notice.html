@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>공원관리팀 - 공지사항</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>body { font-family: 'Noto Sans KR', sans-serif; background-color: #f4f7f5; color: #1e293b; }</style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div id="site-header-nav"></div>
+
+  <main class="max-w-[1100px] w-full mx-auto px-6 py-8 flex-1">
+    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+        <h2 class="text-xl font-black text-[#0f5132]">공지사항</h2>
+        <input id="notice-search" type="search" placeholder="제목 또는 내용 검색"
+          class="px-4 py-2 rounded-2xl border border-slate-300 text-sm w-full sm:w-64 focus:outline-none focus:border-[#0d6e3f]" />
+      </div>
+
+      <div id="notice-filters" class="flex flex-wrap gap-2 mb-5"></div>
+      <div id="notice-list" class="divide-y divide-slate-100"></div>
+    </div>
+  </main>
+
+  <div id="notice-modal" class="fixed inset-0 bg-black/45 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-xl">
+      <div class="flex items-start justify-between gap-3 border-b pb-3 mb-4">
+        <div>
+          <span id="nm-cat" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#0f5132]"></span>
+          <h3 id="nm-title" class="font-extrabold text-lg text-slate-900 mt-1.5"></h3>
+          <p id="nm-date" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button id="nm-close" type="button" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <p id="nm-content" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
+      <div class="mt-6 text-right">
+        <button id="nm-ok" type="button" class="px-5 py-2 rounded-xl bg-[#0d6e3f] text-white font-bold text-sm">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/data.js"></script>
+  <script src="./assets/nav.js"></script>
+  <script>
+    renderHeaderAndNav("notice");
+
+    const categories = ["전체", ...new Set(NOTICES.map(n => n.category))];
+    let currentCat = "전체";
+    let keyword = "";
+
+    function renderNotices() {
+      document.getElementById("notice-filters").innerHTML = categories.map(cat => `
+        <button type="button" onclick="setCat('${cat}')"
+          class="px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+            cat === currentCat ? 'bg-[#0d6e3f] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+          }">${cat}</button>
+      `).join("");
+
+      const filtered = NOTICES.filter(n => {
+        const matchCat = currentCat === "전체" || n.category === currentCat;
+        const q = keyword.trim().toLowerCase();
+        const matchText = !q || n.title.toLowerCase().includes(q) || n.summary.toLowerCase().includes(q) || n.content.toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      document.getElementById("notice-list").innerHTML = filtered.length
+        ? filtered.map(n => `
+            <button type="button" onclick="openNotice(${n.id})"
+              class="w-full py-4 text-left hover:bg-emerald-50/50 px-3 rounded-2xl transition flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#0f5132] mr-2">${n.category}</span>
+                <span class="font-bold text-sm text-slate-900">${n.title}</span>
+                <p class="text-xs text-slate-500 mt-1">${n.summary}</p>
+              </div>
+              <span class="text-xs text-slate-400 shrink-0">${n.date}</span>
+            </button>
+          `).join("")
+        : `<p class="py-10 text-center text-sm text-slate-400">조건에 맞는 공지사항이 없습니다.</p>`;
+    }
+
+    function setCat(cat) { currentCat = cat; renderNotices(); }
+    document.getElementById("notice-search").addEventListener("input", (e) => {
+      keyword = e.target.value;
+      renderNotices();
+    });
+
+    const nModal = document.getElementById("notice-modal");
+    function openNotice(id) {
+      const n = NOTICES.find(item => item.id === id);
+      if (!n) return;
+      document.getElementById("nm-cat").textContent = n.category;
+      document.getElementById("nm-title").textContent = n.title;
+      document.getElementById("nm-date").textContent = n.date;
+      document.getElementById("nm-content").textContent = `${n.summary}\n\n${n.content}`;
+      nModal.classList.remove("hidden"); nModal.classList.add("flex");
+    }
+    function closeNotice() { nModal.classList.add("hidden"); nModal.classList.remove("flex"); }
+    document.getElementById("nm-close").onclick = closeNotice;
+    document.getElementById("nm-ok").onclick = closeNotice;
+
+    renderNotices();
+  </script>
+</body>
+</html>
